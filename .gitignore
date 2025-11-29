@@ -5,3 +5,8 @@
 *.user
 *.aps
 .vscode
+
+# Local stuff
+temp/
+scripts/do.bat
+

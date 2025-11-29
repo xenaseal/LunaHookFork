@@ -1,6 +1,10 @@
 #ifndef LUNA_BASE_WINDOW_H
 #define LUNA_BASE_WINDOW_H
 class control;
+
+constexpr int ID_LISTVIEW = 1001;
+constexpr int CHECKBOX_MARKER = 3;
+
 class basewindow
 {
 public:
@@ -46,6 +50,7 @@ class mainwindow : public basewindow
 public:
     void setfont(const Font &);
     void visfont();
+    void viscolor();
     std::vector<control *> controls;
     std::vector<mainwindow *> childrens;
     mainwindow *parent;

@@ -1,4 +1,5 @@
-cmake_policy(SET CMP0037 OLD)
+# Changed from OLD due to newer version of CMake
+cmake_policy(SET CMP0037 NEW)
 
 include_directories(../)
 add_library(extpch text.cpp)
@@ -19,34 +20,35 @@ function(add_library_and_link_target TARGET_NAME)
     
 endfunction()
 
-add_library_and_link_target(Bing\ Translate bingtranslate.cpp translatewrapper.cpp network.cpp)
-#add_library_and_link_target(Copy\ to\ Clipboard copyclipboard.cpp)
-add_library_and_link_target(DeepL\ Translate deepltranslate.cpp translatewrapper.cpp network.cpp)
+# Newer version of CMake does not allow spaces in target names (even if escaped with "\ ")
+add_library_and_link_target(BingTranslate bingtranslate.cpp translatewrapper.cpp network.cpp)
+add_library_and_link_target(CopytoClipboard copyclipboard.cpp)
+add_library_and_link_target(DeepLTranslate deepltranslate.cpp translatewrapper.cpp network.cpp)
 
 
-add_library_and_link_target(DevTools\ DeepL\ Translate devtoolsdeepltranslate.cpp devtools.cpp translatewrapper.cpp network.cpp)
-add_library_and_link_target(DevTools\ Papago\ Translate devtoolspapagotranslate.cpp devtools.cpp translatewrapper.cpp network.cpp)
-add_library_and_link_target(DevTools\ Systran\ Translate devtoolssystrantranslate.cpp devtools.cpp translatewrapper.cpp network.cpp)
-add_library_and_link_target(Extra\ Newlines extranewlines.cpp)
-add_library_and_link_target(Extra\ Window extrawindow.cpp)
-add_library_and_link_target(Google\ Translate googletranslate.cpp translatewrapper.cpp network.cpp)
-add_library_and_link_target(Regex\ Filter regexfilter.cpp)
-add_library_and_link_target(Regex\ Replacer regexreplacer.cpp)
-add_library_and_link_target(Remove\ Repeated\ Characters removerepeatchar.cpp)
-add_library_and_link_target(Remove\ Repeated\ Phrases removerepeatphrase.cpp)
-add_library_and_link_target(Remove\ Repeated\ Phrases\ 2 removerepeatphrase2.cpp)
-add_library_and_link_target(Remove\ 30\ Repeated\ Sentences removerepeatsentence.cpp)
+add_library_and_link_target(DevToolsDeepLTranslate devtoolsdeepltranslate.cpp devtools.cpp translatewrapper.cpp network.cpp)
+add_library_and_link_target(DevToolsPapagoTranslate devtoolspapagotranslate.cpp devtools.cpp translatewrapper.cpp network.cpp)
+add_library_and_link_target(DevToolsSystranTranslate devtoolssystrantranslate.cpp devtools.cpp translatewrapper.cpp network.cpp)
+add_library_and_link_target(ExtraNewlines extranewlines.cpp)
+add_library_and_link_target(ExtraWindow extrawindow.cpp)
+add_library_and_link_target(GoogleTranslate googletranslate.cpp translatewrapper.cpp network.cpp)
+add_library_and_link_target(RegexFilter regexfilter.cpp)
+add_library_and_link_target(RegexReplacer regexreplacer.cpp)
+add_library_and_link_target(RemoveRepeatedCharacters removerepeatchar.cpp)
+add_library_and_link_target(RemoveRepeatedPhrases removerepeatphrase.cpp)
+add_library_and_link_target(RemoveRepeatedPhrases2 removerepeatphrase2.cpp)
+add_library_and_link_target(Remove30RepeatedSentences removerepeatsentence.cpp)
 add_library_and_link_target(Replacer replacer.cpp)
 add_library_and_link_target(Styler styler.cpp)
-add_library_and_link_target(Thread\ Linker threadlinker.cpp)
+add_library_and_link_target(ThreadLinker threadlinker.cpp)
 
 
 
 if (NOT EXISTS ${disttarget}/Qt5WebSockets.dll AND NOT EXISTS ${disttarget}/Qt5WebSocketsd.dll)
-add_custom_command(TARGET DevTools\ DeepL\ Translate
+add_custom_command(TARGET DevToolsDeepLTranslate
     POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E remove_directory "${CMAKE_CURRENT_BINARY_DIR}/windeployqt"
     COMMAND set PATH=%PATH%$<SEMICOLON>${qt5_install_prefix}/bin
-    COMMAND Qt5::windeployqt --dir ${disttarget} "${disttarget}/DevTools\ DeepL\ Translate.dll"  --release
+    COMMAND Qt5::windeployqt --dir ${disttarget} "${disttarget}/DevToolsDeepLTranslate.dll"  --release
 )
 endif()

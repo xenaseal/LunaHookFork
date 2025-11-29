@@ -13,6 +13,11 @@ endif()
 endif()
 
 include(QtUtils.cmake)
+
+# Needed to include custom Qt 5 folder containing Qt5Config.cmake
+# TODO: Need to change with 32 bit version of Qt kits for building with 32 instead of 64 since some VNs can only be hooked to 32 bit
+set(Qt5_DIR "C:/Qt/Qt5.13.2/5.13.2/msvc2017_64/lib/cmake/Qt5")
+
 if(NOT DEFINED USESYSQTPATH)
 msvc_registry_search()
 endif()

@@ -177,6 +177,52 @@ bool queryversion(WORD *_1, WORD *_2, WORD *_3, WORD *_4)
     return true;
 }
 
+// Subclassing pointer
+WNDPROC oldHeaderProc = nullptr;
+
+// Header subclass procedure
+LRESULT CALLBACK HeaderProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg)
+    {
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hwnd, &ps);
+
+        RECT rc;
+        GetClientRect(hwnd, &rc);
+        HBRUSH hBrush = CreateSolidBrush(RGB(50, 50, 50));
+        FillRect(hdc, &rc, hBrush);
+        DeleteObject(hBrush);
+
+        // Draw text for each column
+        int count = Header_GetItemCount(hwnd);
+        for (int i = 0; i < count; ++i)
+        {
+            HDITEM item = {};
+            wchar_t buf[256];
+            item.mask = HDI_TEXT | HDI_WIDTH;
+            item.pszText = buf;
+            item.cchTextMax = 255;
+            Header_GetItem(hwnd, i, &item);
+
+            RECT colRect;
+            Header_GetItemRect(hwnd, i, &colRect);
+
+            SetTextColor(hdc, RGB(230, 230, 230));
+            SetBkMode(hdc, TRANSPARENT);
+            DrawText(hdc, buf, -1, &colRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        }
+
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+
+    return CallWindowProc(oldHeaderProc, hwnd, msg, wParam, lParam);
+}
+
 LunaHost::LunaHost()
 {
 
@@ -278,8 +324,16 @@ LunaHost::LunaHost()
                  {
                 if(auto pexe=getModuleFilename(tt->tp.processId))
                         savedhookcontext.erase(WideStringToString(pexe.value())); });
+
+        // Force redraw
+        ListView_RedrawItems(winId, 0, ListView_GetItemCount(winId) - 1);
+
         return menu;
     };
+
+    // Subclass header for dark color
+    HWND hHeader = ListView_GetHeader(g_hListBox_listtext->winId);
+    oldHeaderProc = (WNDPROC)SetWindowLongPtr(hHeader, GWLP_WNDPROC, (LONG_PTR)HeaderProc);
 
     g_showtexts = new multilineedit(this);
     g_showtexts->setreadonly(true);

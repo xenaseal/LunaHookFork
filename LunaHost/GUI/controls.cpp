@@ -13,7 +13,7 @@ void control::dispatch_2(WPARAM wParam, LPARAM lParam) {};
 button::button(mainwindow *parent) : control(parent) {}
 button::button(mainwindow *parent, const std::wstring &text) : control(parent)
 {
-    winId = CreateWindowEx(0, L"BUTTON", text.c_str(), WS_CHILD | WS_VISIBLE,
+    winId = CreateWindowEx(0, L"BUTTON", text.c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
 }
 void button::dispatch(WPARAM wparam)
@@ -25,29 +25,49 @@ void button::dispatch(WPARAM wparam)
 }
 bool checkbox::ischecked()
 {
-    int state = SendMessage(winId, BM_GETCHECK, 0, 0);
-    return (state == BST_CHECKED);
+    /*int state = SendMessage(winId, BM_GETCHECK, 0, 0);
+    return (state == BST_CHECKED);*/
+
+    return isChecked();
 }
 checkbox::checkbox(mainwindow *parent, const std::wstring &text) : button(parent)
 {
-    winId = CreateWindowEx(0, L"BUTTON", text.c_str(), WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX | BS_RIGHTBUTTON,
+    // Already inherit from button so do not need BS_OWNERDRAW (and mess up the checkbox size to include text...)
+    // BS_AUTOCHECKBOX removed since checkbox is maintained MANUALLY because of dark theme
+    // BS_RIGHTBUTTON
+    winId = CreateWindowEx(0, L"BUTTON", text.c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
+
+    SetWindowLongPtr(winId, GWLP_USERDATA, (LONG_PTR)this);
 }
 void checkbox::setcheck(bool b)
 {
-    SendMessage(winId, BM_SETCHECK, (WPARAM)BST_CHECKED * b, 0);
+    /*SendMessage(winId, BM_SETCHECK, (WPARAM)BST_CHECKED * b, 0);*/
+
+    setChecked(b);
 }
+
+void checkbox::dispatch(WPARAM wparam)
+{
+    button::dispatch(wparam);
+
+    if (wparam == BN_CLICKED)
+    {
+        toggleChecked();
+    }
+}
+
 int spinbox::getcurr()
 {
     return SendMessage(hUpDown, UDM_GETPOS32, 0, 0);
 }
 spinbox::spinbox(mainwindow *parent, int value) : control(parent)
 {
-    winId = CreateWindowEx(0, L"EDIT", std::to_wstring(value).c_str(), WS_CHILD | WS_VISIBLE | WS_BORDER | ES_NUMBER,
+    winId = CreateWindowEx(0, L"EDIT", std::to_wstring(value).c_str(), WS_CHILD | WS_VISIBLE | WS_BORDER | ES_NUMBER | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
 
     hUpDown = CreateWindowEx(0, UPDOWN_CLASS, NULL,
-                             WS_CHILD | WS_VISIBLE | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_ARROWKEYS | UDS_NOTHOUSANDS,
+                             WS_CHILD | WS_VISIBLE | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_ARROWKEYS | UDS_NOTHOUSANDS | BS_OWNERDRAW,
                              0, 0, 0, 0,
                              parent->winId, NULL, NULL, NULL);
     SendMessage(hUpDown, UDM_SETBUDDY, (WPARAM)winId, 0);
@@ -109,7 +129,7 @@ void spinbox::setminmax(int min, int max)
 }
 multilineedit::multilineedit(mainwindow *parent) : texteditbase(parent)
 {
-    winId = CreateWindowEx(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL,
+    winId = CreateWindowEx(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
     SendMessage(winId, EM_SETLIMITTEXT, 0, 0);
 }
@@ -122,7 +142,7 @@ std::wstring multilineedit::getsel()
 }
 lineedit::lineedit(mainwindow *parent) : texteditbase(parent)
 {
-    winId = CreateWindowEx(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
+    winId = CreateWindowEx(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
 }
 texteditbase::texteditbase(mainwindow *parent) : control(parent) {}
@@ -151,14 +171,14 @@ void texteditbase::dispatch(WPARAM wparam)
 }
 label::label(mainwindow *parent, const std::wstring &text) : control(parent)
 {
-    winId = CreateWindowEx(0, L"STATIC", text.c_str(), WS_CHILD | WS_VISIBLE,
+    winId = CreateWindowEx(0, L"STATIC", text.c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
 }
 
 listbox::listbox(mainwindow *parent) : control(parent)
 {
 
-    winId = CreateWindowEx(WS_EX_CLIENTEDGE, L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
+    winId = CreateWindowEx(WS_EX_CLIENTEDGE, L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | BS_OWNERDRAW,
                            0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
 }
 void listbox::dispatch(WPARAM wparam)
@@ -227,19 +247,70 @@ void listview::deleteitem(int i)
     }
     ListView_DeleteItem(winId, i);
 }
+
+//LRESULT CALLBACK listview::headerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+//{
+//    switch (msg)
+//    {
+//    case WM_PAINT:
+//    {
+//        PAINTSTRUCT ps;
+//        HDC hdc = BeginPaint(hwnd, &ps);
+//
+//        RECT rc;
+//        GetClientRect(hwnd, &rc);
+//
+//        HBRUSH hBrush = CreateSolidBrush(RGB(50, 50, 50));
+//        FillRect(hdc, &rc, hBrush);
+//        DeleteObject(hBrush);
+//
+//        // Draw text for each column
+//        int count = Header_GetItemCount(hwnd);
+//        for (int i = 0; i < count; ++i)
+//        {
+//            HDITEM item = {};
+//            wchar_t buf[256];
+//            item.mask = HDI_TEXT | HDI_WIDTH;
+//            item.pszText = buf;
+//            item.cchTextMax = 255;
+//            Header_GetItem(hwnd, i, &item);
+//
+//            RECT colRect;
+//            Header_GetItemRect(hwnd, i, &colRect);
+//
+//            SetTextColor(hdc, RGB(230, 230, 230));
+//            SetBkMode(hdc, TRANSPARENT);
+//            DrawText(hdc, buf, -1, &colRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+//        }
+//
+//        EndPaint(hwnd, &ps);
+//        return 0;
+//    }
+//    }
+//
+//    return CallWindowProc(oldHeaderProc, hwnd, msg, wParam, lParam);
+//}
+
 listview::listview(mainwindow *parent, bool _addicon, bool notheader) : control(parent), addicon(_addicon)
 {
+    INITCOMMONCONTROLSEX icex = { sizeof(INITCOMMONCONTROLSEX), ICC_LISTVIEW_CLASSES };
+    InitCommonControlsEx(&icex);
+
     auto style = WS_VISIBLE | WS_VSCROLL | WS_CHILD | LVS_REPORT | LVS_SINGLESEL;
     if (notheader)
         style |= LVS_NOCOLUMNHEADER;
-    winId = CreateWindowEx(0, WC_LISTVIEW, NULL, style, 0, 0, 0, 0, parent->winId, NULL, NULL, NULL);
+    winId = CreateWindowEx(0, WC_LISTVIEW, NULL, style, 0, 0, 0, 0, parent->winId, (HMENU)ID_LISTVIEW, NULL, NULL);
     ListView_SetExtendedListViewStyle(winId, LVS_EX_FULLROWSELECT); // Set extended styles
+    ListView_SetBkColor(winId, RGB(30, 30, 30));
+    ListView_SetTextBkColor(winId, RGB(30, 30, 30));
     if (addicon)
     {
         hImageList = ImageList_Create(22, 22, // GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON),
                                       ILC_COLOR32, 1, 1);
         ListView_SetImageList(winId, hImageList, LVSIL_SMALL);
     }
+
+    // oldHeaderProc = (WNDPROC)SetWindowLongPtr(winId, GWLP_WNDPROC, (LONG_PTR)headerProc);
 }
 int listview::insertcol(int i, const std::wstring &text)
 {

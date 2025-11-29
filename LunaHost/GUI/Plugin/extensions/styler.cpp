@@ -2,9 +2,29 @@
 #include "extension.h"
 #include <QPlainTextEdit>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <dwmapi.h>
+#pragma comment(lib, "Dwmapi.lib")
+#endif
+
 extern const char* LOAD_SCRIPT;
 
 constexpr auto STYLE_SAVE_FILE = u8"Textractor.qss";
+
+void enableDarkTitleBar(QWidget* w)
+{
+#ifdef Q_OS_WIN
+	BOOL dark = TRUE;
+	HWND hwnd = (HWND)w->winId();
+
+	// DWMWA_USE_IMMERSIVE_DARK_MODE = 20 or 19 depending on Windows version
+	const DWORD DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+	DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE,
+		&dark, sizeof(dark));
+#endif
+}
 
 class Window : public QDialog, Localizer
 {
@@ -23,6 +43,9 @@ public:
 		//QMetaObject::invokeMethod(this, &QWidget::show, Qt::QueuedConnection);
 
 		LoadScript();
+
+		// Enable dark mode for window
+		enableDarkTitleBar(this);
 	}
 
 	~Window()
@@ -52,6 +75,8 @@ bool ProcessSentence(std::wstring& sentence, SentenceInfo sentenceInfo)
 {
 	return false;
 }
+
+
 
 
 extern "C" __declspec(dllexport) void VisSetting(bool vis)

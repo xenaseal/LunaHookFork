@@ -31,6 +31,14 @@ public:
     maybehavemenu menu;
     std::function<maybehavemenu()> on_menu = []() -> maybehavemenu
     { return {}; };
+
+    virtual bool isButton() {
+        return false;
+    }
+
+    virtual bool isCheckbox() {
+        return false;
+    }
 };
 
 class button : public control
@@ -40,6 +48,10 @@ public:
     button(mainwindow *, const std::wstring &); //,int,int,int,int,DWORD=BS_PUSHBUTTON);
     void dispatch(WPARAM);
     std::function<void()> onclick = []() {};
+
+    virtual bool isButton() override {
+        return true;
+    }
 };
 class checkbox : public button
 {
@@ -47,6 +59,28 @@ public:
     checkbox(mainwindow *, const std::wstring &); //,int,int,int,int);
     bool ischecked();
     void setcheck(bool);
+
+    void dispatch(WPARAM) override;
+
+
+    virtual bool isCheckbox() override {
+        return true;
+    }
+
+    void setChecked(const bool newChecked) {
+        mIsChecked = newChecked;
+    }
+
+    void toggleChecked() {
+        mIsChecked = !mIsChecked;
+    }
+
+    bool isChecked() const {
+        return mIsChecked;
+    }
+
+private:
+    bool mIsChecked = false;
 };
 class texteditbase : public control
 {
@@ -116,6 +150,8 @@ class listview : public control
     std::map<LONG_PTR, int> remapidx;
     std::mutex lockdataidx;
 
+    WNDPROC oldHeaderProc;
+
 public:
     listview(mainwindow *, bool, bool);
     int insertitem(int, const std::wstring &, HICON hicon = NULL);
@@ -136,6 +172,16 @@ public:
     int querydataidx(LONG_PTR);
     void dispatch_2(WPARAM wParam, LPARAM lParam);
     void on_size(int, int);
+
+    WNDPROC getOldHeaderProc() {
+        return oldHeaderProc;
+    }
+
+    void setOldHeaderProc(const WNDPROC newHeaderProc) {
+        oldHeaderProc = newHeaderProc;
+    }
+
+    LRESULT CALLBACK listview::headerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 };
 class gridlayout : public control
 {
